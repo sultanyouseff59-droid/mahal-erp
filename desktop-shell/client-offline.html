@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محل — مفيش اتصال</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #16181c; color: #f4f4f5; display: grid; place-items: center;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  .box { width: min(560px, 88vw); text-align: center; }
+  .dot { width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 22px;
+         background: rgba(249, 115, 22, .14); border: 1px solid rgba(249, 115, 22, .5);
+         display: grid; place-items: center; }
+  .dot span { width: 12px; height: 12px; border-radius: 50%; background: #f97316;
+              animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+  h1 { font-size: 24px; margin: 0 0 10px; font-weight: 800; }
+  p { font-size: 15px; line-height: 1.9; color: #b9bcc3; margin: 0 0 8px; }
+  .addr { direction: ltr; font-family: Consolas, monospace; font-size: 15px; color: #f4f4f5;
+          background: #21242a; border: 1px solid #31353d; border-radius: 10px;
+          padding: 10px 12px; margin: 16px 0; word-break: break-all; }
+  .hint { font-size: 13px; color: #8f939b; margin-top: 18px; }
+  .why { font-size: 13px; color: #e0a26b; margin-top: 10px; min-height: 18px; }
+  .name { font-size: 13px; color: #8f939b; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="dot"><span></span></div>
+    <h1>مفيش اتصال باللابتوب</h1>
+    <div class="name" id="name"></div>
+    <p>الجهاز ده بيشتغل على بيانات اللابتوب. أول ما الاتصال يرجع، الشاشة بتفتح لوحدها.</p>
+    <div class="addr" id="addr">—</div>
+    <div class="why" id="why"></div>
+    <p class="hint">بتجرّب تاني كل ٥ ثواني. لو المشكلة طولت: اتأكد إن اللابتوب مفتوح والبرنامج شغال عليه، وإن الجهازين على نفس شبكة المعرض.</p>
+  </div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var addr = q.get("server") || "";
+  var why = q.get("why") || "";
+  var name = q.get("name") || "";
+  document.getElementById("addr").textContent = addr || "مفيش عنوان متسجّل للابتوب";
+  document.getElementById("why").textContent = why ? "السبب: " + why : "";
+  document.getElementById("name").textContent = name ? "الجهاز: " + name : "";
+</script>
+</body>
+</html>

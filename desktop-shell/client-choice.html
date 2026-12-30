@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Mahal — أول تشغيل</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:#111112; color:#f4f4f5; font-family:"Segoe UI",Tahoma,sans-serif; }
+  .card { width:min(560px,92vw); background:#18181b; border:1px solid #2a2a2e; border-radius:18px; padding:24px; }
+  h1 { margin:0 0 6px; font-size:20px; }
+  p { margin:0 0 16px; font-size:13.5px; line-height:1.8; color:#b9b9c0; }
+  .box { border:1px solid #2a2a2e; border-radius:14px; padding:14px; margin-bottom:12px; }
+  .host { font-weight:800; font-size:15px; }
+  .ip { font-family:ui-monospace,monospace; font-size:12px; color:#8f8f98; direction:ltr; }
+  button { border:0; border-radius:12px; padding:12px 16px; font-size:15px; font-weight:800; cursor:pointer; }
+  .primary { background:#f97316; color:#111; width:100%; margin-top:8px; }
+  .ghost { background:#26262b; color:#e5e5e7; width:100%; margin-top:8px; }
+  .danger { background:#3b1d1d; color:#fca5a5; border:1px solid #7f1d1d; width:100%; margin-top:8px; }
+  .warn { background:#3a2a12; border:1px solid #7c4a12; color:#fbbf24; border-radius:12px; padding:10px 12px; font-size:13px; margin-bottom:12px; }
+  .muted { color:#8f8f98; font-size:12.5px; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>الجهاز ده هيشتغل إزاي؟</h1>
+  <p id="lead">بندوّر على جهاز رئيسي على الشبكة…</p>
+  <div id="found"></div>
+  <div id="none" style="display:none">
+    <div class="warn">مفيش جهاز رئيسي رد على الشبكة.</div>
+    <button class="primary" id="beServer">ابدأ كجهاز رئيسي (الداتا هتتخزن هنا)</button>
+    <button class="ghost" id="manual">اكتب عنوان جهاز رئيسي بنفسي</button>
+  </div>
+  <div id="actions" style="display:none">
+    <button class="ghost" id="manual2">اكتب عنوان جهاز رئيسي بنفسي</button>
+    <button class="danger" id="beServer2">الجهاز ده هو الرئيسي (مش عميل)</button>
+    <div class="muted" id="confirmNote" style="display:none">
+      لو فيه جهاز رئيسي شغال بالفعل، تشغيل ده كرئيسي تاني هيخلي عندك قاعدتين بيانات في نفس المحل.
+      <button class="danger" id="confirmServer" style="margin-top:8px">متأكد — الجهاز ده هو الرئيسي</button>
+    </div>
+  </div>
+</div>
+<script>
+  var peers = [];
+  try { peers = JSON.parse(decodeURIComponent((location.search.match(/peers=([^&]*)/) || [])[1] || "%5B%5D")); } catch (e) { peers = []; }
+  var lead = document.getElementById("lead");
+  var found = document.getElementById("found");
+  function done(v) { if (window.__mahalChoice) window.__mahalChoice(v); }
+
+  if (!peers.length) {
+    lead.textContent = "مفيش جهاز رئيسي رد على الشبكة. لو ده أول جهاز، ابدأ كرئيسي؛ ولو فيه جهاز شغال، اكتب عنوانه.";
+    document.getElementById("none").style.display = "block";
+  } else {
+    lead.textContent = "لقينا جهاز رئيسي على الشبكة. الأسهل إنك تتصل بيه كعميل — الداتا كلها هتفضل عليه.";
+    peers.forEach(function (p) {
+      var box = document.createElement("div");
+      box.className = "box";
+      box.innerHTML = '<div class="host">' + (p.host || "جهاز رئيسي") + '</div>' +
+        '<div class="ip">' + (p.ip || p.url || "") + '</div>' +
+        '<button class="primary">اتصل بيه كعميل</button>';
+      box.querySelector("button").addEventListener("click", function () {
+        done({ choice: "client", server: p.url || ("http://" + p.ip + ":" + (p.port || 3041)), name: p.host || "" });
+      });
+      found.appendChild(box);
+    });
+    document.getElementById("actions").style.display = "block";
+  }
+
+  function beServer(confirmStep) {
+    if (confirmStep) {
+      if (peers.length) { document.getElementById("confirmNote").style.display = "block"; return; }
+      if (!confirm("الجهاز ده هيبقى الرئيسي والداتا هتتخزن عليه. متأكد؟")) return;
+    }
+    done({ choice: "server" });
+  }
+  var b1 = document.getElementById("beServer"); if (b1) b1.onclick = function () { beServer(false); };
+  var b2 = document.getElementById("beServer2"); if (b2) b2.onclick = function () { beServer(true); };
+  var c1 = document.getElementById("confirmServer"); if (c1) c1.onclick = function () { done({ choice: "server" }); };
+  var m1 = document.getElementById("manual"); if (m1) m1.onclick = function () { done({ choice: "manual" }); };
+  var m2 = document.getElementById("manual2"); if (m2) m2.onclick = function () { done({ choice: "manual" }); };
+</script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<h1 dir="rtl" style="direction:rtl;text-align:right">تحليل معماري: تحويل ماهال إلى منصة ERP متعددة الأنشطة</h1>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>تحليل من الكود الفعلي — بدون أي تعديل في الملفات. ديسمبر 2026.</strong></p>
+<h2 dir="rtl" style="direction:rtl;text-align:right">0. الخلاصة في نصف صفحة</h2>
+<p dir="rtl" style="direction:rtl;text-align:right">الشكل اللي انت طالبه — محرك واحد + طبقة إعداد للنشاط + وحدات متخصصة — <strong>موجود نصّه في البرنامج بالفعل</strong>، مش محتاج نبني منه حاجة من الصفر. اللي موجود: مكتبة وحدات، أنواع نشاط، نسخ إعداد (بروفايل) بحقول وقوايم ومصطلحات وتقارير، وحارس على السيرفر بيقفل مسارات الوحدة لما تتقفل. واللي ناقص: <strong>الطبقة اللي بتقرا الإعداد ده وتحوّله لشاشة</strong> — يعني الحقول معرَّفة في القاعدة بس الشاشة مابتقراهاش، والرئيسية والتقارير ثابتة مهما كان النوع.</p>
+<p dir="rtl" style="direction:rtl;text-align:right">فيه كمان <strong>دين معماري</strong> لازم يتسدد قبل أي توسع: 11 عمود خاص بأنواع مختلفة متكدسين في جدول الأصناف نفسه (<code>season</code>, <code>imei</code>, <code>material</code>, <code>finish</code>, <code>unit_of_sale</code>, <code>needs_prescription</code>, <code>battery_health</code>, <code>installation</code>, <code>parts_warranty_months</code>, <code>simple_size</code>, <code>device_condition</code>). ده بالحرف اللي انت قلت عليه «ممنوع» — وكل نشاط جديد بيدفعنا لعمود جديد.</p>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>التوصية:</strong> 7 مراحل. أصغر مرحلة تديك إحساس «البرنامج بقى على نوعي» = <strong>8 إلى 11 يوم عمل</strong>. المنصة كاملة بالشكل اللي في مواصفتك = <strong>30 إلى 45 يوم عمل</strong>. الأرقام تقديرات شغل، مش وعود بتاريخ.</p>
+<h2 dir="rtl" style="direction:rtl;text-align:right">1. الوضع الحالي مقروء من الكود</h2>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li><strong>قاعدة البيانات:</strong> 61 ترقية، آخرها <code>0061_shift_close</code>.</li>
+<li><strong>مكتبة الوحدات:</strong> 8 أنواع + «عام»: ملابس، سيارات، إلكترونيات، مطاعم، موبايلات، أجهزة كهربائية، أدوات منزلية، أثاث.</li>
+<li><strong>«صيدلية» مش موجودة في المكتبة</strong> رغم إن شاشة الصنف وشاشة البيع فيها كود ليها (<code>pharmacy</code>). يعني حقول الصيدلية (وحدة البيع، يحتاج وصفة، دفعة، صلاحية) <strong>مابتظهرش لأي حد</strong> — كود ميت.</li>
+<li><strong>جداول الإعداد الموجودة:</strong> <code>modules</code> و<code>company_modules</code> (حالة كل وحدة لكل شركة)، <code>activity_profiles</code> و<code>profile_versions</code> (نسخ الإعداد ونشرها)، <code>profile_custom_fields</code> (تعريف الحقول: نوع، خيارات، إلزامي، شرط ظهور، قسم، ترتيب)، <code>profile_menus</code>، <code>profile_dashboards</code>، <code>profile_terms</code> (المصطلحات)، <code>profile_features</code> (أعلام)، <code>profile_report_sets</code>، <code>profile_valuation_rules</code>، <code>profile_seed_data</code>، <code>custom_field_values</code> (قيم الحقول)، <code>tenant_settings</code> (القيم اللي الشاشة بتقراها فعلاً، مع مصدرها وبصمتها).</li>
+<li><strong>تطبيق الإعداد (<code>apply_profile</code>) بيعمل 9 خطوات:</strong> أعلام، شجرة حسابات، حقول، قوايم، مصطلحات، بيانات أولية، تقارير ولوحات وقواعد تقييم، ثم الحالة. يعني المحرك بيكتب الإعداد صح.</li>
+<li><strong>اللي مش موجود فعلاً:</strong></li>
+<li><code>custom_field_values</code> <strong>صفر استخدام</strong> خارج تعريف الجدول: مفيش API بيقراها ولا شاشة بتحفظ فيها.</li>
+<li><code>profile_dashboards</code> فاضي في التعريفين الموجودين (ملابس وسيارات) — مفيش لوحات لكل نشاط.</li>
+<li><code>profile_report_sets</code> موجود كجدول، مفيش محتوى ولا شاشة.</li>
+<li>مفيش <strong>دفعات وصلاحية</strong> على مستوى الحركة (شاشة البيع بتضيف عمودين «دفعة» و«صلاحية» من غير أي أعمدة في القاعدة).</li>
+<li>مفيش <strong>وحدات قياس وتحويلات</strong>.</li>
+<li><strong>السيريال</strong> موجود كوحدة مستقلة (<code>electronic_units</code>) لكن مش مربوط بحركة المخزون (<code>stock_moves</code>)، فمينفعش نعرف الجهاز ده خرج في أنهي فاتورة.</li>
+<li><strong>الوحدات المتخصصة الحالية:</strong> <code>electronic_units</code> + <code>electronic_service</code> (سيريال وضمان وصيانة)، <code>car_details</code> + <code>car_documents</code> + <code>car_reservations</code> + <code>car_installment_plans</code> + <code>car_expenses</code> + <code>car_stocktakes</code> + <code>car_tradeins</code>، <code>furniture_details</code>، <code>rest_tables</code> + <code>rest_recipes</code> + <code>rest_orders</code>.</li>
+<li><strong>الواجهة:</strong> القايمة الجانبية بتتبني من <code>modules/profile</code> — بتضيف بند النوع، وبتشيل بند الأصناف لصالح «العربيات» مثلاً. فورم الصنف فيه بلوكات حقول ثابتة لكل نوع. شاشة البيع بتضيف أعمدة حسب النوع. <strong>الرئيسية ثابتة</strong> (شبكة يومية/إدارية) مابتتغيرش بالنوع، <strong>والتقارير كمان</strong>.</li>
+<li><strong>الحارس على السيرفر:</strong> موجود في <code>main.py</code> — أي مسار تابع لوحدة مقفولة بيترفض من السيرفر، مش بس بيتخفي من الشاشة. دي أهم قطعة في المعمارية وموجودة وشغالة.</li>
+</ul>
+<h2 dir="rtl" style="direction:rtl;text-align:right">2. جرد الوحدات وتبعياتها</h2>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">الوحدة</th><th dir="rtl" style="direction:rtl;text-align:right">شاشتها</th><th dir="rtl" style="direction:rtl;text-align:right">بتكتب في</th><th dir="rtl" style="direction:rtl;text-align:right">بتعتمد على</th><th dir="rtl" style="direction:rtl;text-align:right">ملاحظة</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الأساس (مبيعات، مشتريات، مخزون، محاسبة، خزينة، عملاء وموردين، مصروفات، موظفين، تقارير، فروع ومخازن، باركود وطباعة، مستخدمين، إعدادات)</td><td dir="rtl" style="direction:rtl;text-align:right">شاشاتها الأساسية</td><td dir="rtl" style="direction:rtl;text-align:right">الجداول الأساسية</td><td dir="rtl" style="direction:rtl;text-align:right">—</td><td dir="rtl" style="direction:rtl;text-align:right">مش بتتقفل أبداً — كل الأنشطة بتشترك فيها</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">ملابس وأحذية</td><td dir="rtl" style="direction:rtl;text-align:right"><code>/clothing</code> + بلوك في فورم الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">مقاسات وألوان وموسم ومخزون لكل تركيبة</td><td dir="rtl" style="direction:rtl;text-align:right">الأصناف والـvariants</td><td dir="rtl" style="direction:rtl;text-align:right">الموسم عمود في جدول الأصناف (دين)</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">سيارات</td><td dir="rtl" style="direction:rtl;text-align:right"><code>/cars</code> + بتحل محل <code>/products</code></td><td dir="rtl" style="direction:rtl;text-align:right">تفاصيل العربية، حجوزات، عقود، أقساط، مصروفات، جرد، استبدال</td><td dir="rtl" style="direction:rtl;text-align:right">الأصناف + المحاسبة + الخزينة</td><td dir="rtl" style="direction:rtl;text-align:right">أوسع وحدة مبنية</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">إلكترونيات</td><td dir="rtl" style="direction:rtl;text-align:right"><code>/electronics</code></td><td dir="rtl" style="direction:rtl;text-align:right">وحدة بسيريال وضمان وصيانة</td><td dir="rtl" style="direction:rtl;text-align:right">الـvariants</td><td dir="rtl" style="direction:rtl;text-align:right">السيريال مش مربوط بالحركة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">موبايلات</td><td dir="rtl" style="direction:rtl;text-align:right">بلوك في فورم الصنف وشاشة البيع</td><td dir="rtl" style="direction:rtl;text-align:right">IMEI وحالة الجهاز وحالة البطارية</td><td dir="rtl" style="direction:rtl;text-align:right">إلكترونيات</td><td dir="rtl" style="direction:rtl;text-align:right">بلا شاشة مستقلة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">أجهزة كهربائية</td><td dir="rtl" style="direction:rtl;text-align:right">بلوك في فورم الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">التركيب وضمان القطع</td><td dir="rtl" style="direction:rtl;text-align:right">الأصناف</td><td dir="rtl" style="direction:rtl;text-align:right">بلا شاشة مستقلة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">أدوات منزلية</td><td dir="rtl" style="direction:rtl;text-align:right">بلوك في فورم الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">مقاس بسيط</td><td dir="rtl" style="direction:rtl;text-align:right">الأصناف</td><td dir="rtl" style="direction:rtl;text-align:right">بلا شاشة مستقلة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">أثاث</td><td dir="rtl" style="direction:rtl;text-align:right"><code>/furniture</code></td><td dir="rtl" style="direction:rtl;text-align:right">خامة وتشطيب وتفصيل ومدة تسليم</td><td dir="rtl" style="direction:rtl;text-align:right">الأصناف</td><td dir="rtl" style="direction:rtl;text-align:right">—</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مطاعم</td><td dir="rtl" style="direction:rtl;text-align:right"><code>/restaurants</code></td><td dir="rtl" style="direction:rtl;text-align:right">طاولات ومكونات وطلبات</td><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">بيلمس شاشة البيع</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">صيدلية</td><td dir="rtl" style="direction:rtl;text-align:right">—</td><td dir="rtl" style="direction:rtl;text-align:right">—</td><td dir="rtl" style="direction:rtl;text-align:right">—</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>غير موجودة</strong>، وكودها في الشاشات معلّق على نوع مش موجود</td></tr>
+</table>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>التكرار والتعارض الحالي:</strong> نفس المفهوم (حقل خاص بالنوع) منفَّذ بطريقتين — أعمدة في جدول الأصناف، وجداول امتداد للوحدات الكبيرة. الطريقتين شغالين، لكن التالتة (تعريف الحقول في القاعدة) مبنية وناقصة الربط. النتيجة: ثلاث طرق للحقيقة الواحدة، وده مصدر الأخطاء الجاي.</p>
+<h2 dir="rtl" style="direction:rtl;text-align:right">3. الأنشطة الثمانية: اللي بيفرق كل واحد</h2>
+<h3 dir="rtl" style="direction:rtl;text-align:right">سوبرماركت / بقالة</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">باركود، وحدة (قطعة/كيلو/كرتونة)، سعر بيع وسعر شراء، حد أدنى، تاريخ صلاحية، دفعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">رصيد بالوحدة، تتبع دفعات وصلاحية، هالك، جرد سريع بالباركود</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">استلام بفاتورة مورد فيها دفعات وصلاحية، ومرتجع للمورد بالدفعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">باركود سريع، بحث بالاسم، وزن، خصم سريع، تعبئة/ترجيع</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">ترجيع بالباركود وربطه بالفاتورة الأصلية والدفعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">هالك، أصناف قربت تنتهي، هامش لكل قسم، حركة أصناف سريعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right">الأساس والباركود مبني. <strong>الدفعات والصلاحية والوحدات والتحويل غائبة تماماً</strong> — دي أهم ثلاث حاجات للسوبرماركت</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">معرض سيارات</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">وحدة = عربية، شاسيه (VIN) فريد، موتور، سنة، عداد، لوحة، حالة، فحص قادم</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">عربية = وحدة واحدة، حجز، تحويل بين المعارض، جرد عربيات</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">شراء من تاجر/فرد، مصروفات تجهيز تُرسمل على العربية</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">عقد بيع، مقدم، أقساط، فايدة، استبدال، عمولة وسيط</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">إلغاء عقد، رجوع العربية للمخزون، تسوية أقساط</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">أعمار المخزون، فحص قريب، أقساط مستحقة، ربحية العربية</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>أوسع وحدة مبنية</strong>: تفاصيل، حجوزات، عقود، أقساط، مصروفات، جرد، استبدال، سجل حركة. ناقص: ربط العربية بالحركة المحاسبية لحظة البيع آلياً، وتقرير ربحية لكل عربية</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">صيدلية</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">اسم تجاري + مادة فعالة، شكل، وحدة بيع (علبة/شريط/زجاجة)، يحتاج وصفة، صلاحية، دفعة، سعر بالشريط</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">دفعات وصلاحية، صرف بالشريط من علبة، حد أدنى لكل شكل</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">استلام بدفعة وصلاحية، مرتجع للموزع، خصم موزع</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">وصفة، بديل جنيس، صرف جزئي، تحذير صلاحية</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">مرتجع بصرف وصفة أو بدونها، إتلاف منتهي</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">قرب الانتهاء، أصناف راكدة، وصفات، هامش لكل مادة فعالة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>صفر</strong>. الحقول موجودة كأعمدة في جدول الأصناف لكن النوع مش في المكتبة، والدفعات والصلاحية مش موجودين</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">ملابس</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">مقاس، لون، موسم، خامة، باركود لكل تركيبة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">رصيد لكل مقاس/لون، تنبيه المقاسات الناقصة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">استلام بتركيبات، توزيع مقاسات</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">اختيار المقاس واللون، بحث سريع</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">استبدال مقاس/لون (نفس السعر)</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">مقاسات ناقصة، تقادم موسم، أداء موديل</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>الأقرب للجاهز</strong>: variants ومقاسات وألوان وموسم وتنبيه حد أدنى. ناقص: تقرير تقادم موسم، استبدال مقاس كمسار مستقل</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">موبايلات</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">IMEI فريد، ماركة، موديل، سعة، لون، جديد/مستعمل، حالة بطارية، ضمان</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">جهاز = وحدة، تتبع فردي، سيريال لكل جهاز</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">استلام بأرقام IMEI، فحص عند الاستلام</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">اختيار جهاز بعينه، تسجيل IMEI في الفاتورة، ضمان</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">رجوع نفس الجهاز بالـIMEI</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">أجهزة راكدة، ضمان قرب الانتهاء، أعطال</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right">الحقول موجودة، ووحدة السيريال موجودة في الإلكترونيات. ناقص: <strong>ربط IMEI بالحركة</strong>، وسجل ملكية الجهاز (مين اشتراه وامتى)</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">إلكترونيات وأجهزة منزلية</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">سيريال، صانع، موديل، مواصفات، ضمان، تاريخ انتهاء الضمان</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">وحدة بسيريال، حالة (مخزن/مباع/صيانة/مرتجع)</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">استلام بسيريال وضمان من المورد</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">تسجيل السيريال والضمان على الفاتورة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">رجوع بسيريال وحالة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">ضمانات قرب الانتهاء، صيانة، أعطال متكررة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>مبني جزئياً</strong>: وحدة بسيريال وضمان وصيانة. ناقص: الربط بالحركة والفاتورة، وضمان منفصل للكومبروسور (موجود كعمود في الصنف بس)</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">أثاث</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">خامة، تشطيب، مقاسات، صورة، إمكانية تفصيل</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">جاهز مقابل تفصيل، حجز قطعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الشراء</td><td dir="rtl" style="direction:rtl;text-align:right">شراء خامات أو قطع جاهزة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">طلب تفصيل بمدة تسليم، عربون، توصيل</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">إلغاء تفصيل قبل التنفيذ</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">طلبات تفصيل متأخرة، خامات، ربحية قطعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right">وحدة أثاث موجودة بخامة وتشطيب. ناقص: <strong>مسار طلب التفصيل</strong> (مدة تسليم، عربون، حالة التنفيذ) كمسار مستقل</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">تجزئة عام</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">البُعد</th><th dir="rtl" style="direction:rtl;text-align:right">المطلوب</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصنف</td><td dir="rtl" style="direction:rtl;text-align:right">اسم، باركود، سعر، وحدة بسيطة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">رصيد عادي</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">البيع</td><td dir="rtl" style="direction:rtl;text-align:right">بيع سريع</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">مبيعات، هامش، أفضل الأصناف</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">مبني / ناقص</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>مبني بالكامل</strong> — ده الوضع الحالي</td></tr>
+</table>
+<h2 dir="rtl" style="direction:rtl;text-align:right">4. معمارية محرك إعداد النشاط</h2>
+<h3 dir="rtl" style="direction:rtl;text-align:right">الطبقات (مخطط نصي)</h3>
+<pre dir="ltr" style="direction:ltr;text-align:left">
+┌─────────────────────────────────────────────────────────────┐
+│  1) الشاشة (Next.js)                                        │
+│     بتقرا حزمة إعداد واحدة عند الدخول، وبتعرض منها:          │
+│     القايمة · الرئيسية · حقول الفورم · أعمدة البيع · التقارير │
+└──────────────────────────▲──────────────────────────────────┘
+                           │  عقد واحد: GET /config
+┌──────────────────────────┴──────────────────────────────────┐
+│  2) طبقة الترجمة (Industry Configuration Engine)            │
+│     نوع الشركة + نسخة الإعداد المنشورة + قيم المستأجر        │
+│     → حزمة واحدة: حقول، قوايم، لوحات، مصطلحات، أعلام        │
+└──────────────────────────▲──────────────────────────────────┘
+                           │
+┌──────────────────────────┴──────────────────────────────────┐
+│  3) المحرك الأساسي (FastAPI)                                │
+│     حارس المسارات · حارس الحقول · الصلاحيات · المحاسبة       │
+│     · التدقيق · الترقيم · الإشعارات · السجلات المشتركة       │
+└──────────────────────────▲──────────────────────────────────┘
+                           │
+┌──────────────────────────┴──────────────────────────────────┐
+│  4) وحدات النشاط (امتدادات، مش نسخ)                          │
+│     سيارات · إلكترونيات · أثاث · مطاعم · ملابس · صيدلية       │
+│     كل وحدة بتضيف جداولها وشاشتها، وبتستعمل المحرك للأساس    │
+└──────────────────────────▲──────────────────────────────────┘
+                           │
+┌──────────────────────────┴──────────────────────────────────┐
+│  5) البيانات: الأساس + سمات قابلة للتوسع + جداول الامتداد     │
+└─────────────────────────────────────────────────────────────┘
+</pre>
+<h3 dir="rtl" style="direction:rtl;text-align:right">فين بيتخزن الإعداد</h3>
+<p dir="rtl" style="direction:rtl;text-align:right">أربع طبقات، كل واحدة ليها شغل واحد بس:</p>
+<ol dir="rtl" style="direction:rtl;text-align:right">
+<li><strong>نوع الشركة</strong> — صف واحد لكل شركة (النوع الأساسي + الحالة: مسودة/معتمد). مربوط بالشركة مش بالمستخدم، زي ما طلبت.</li>
+<li><strong>نسخة الإعداد المنشورة</strong> — التعريف الكامل (حقول، قوايم، لوحات، مصطلحات، أعلام، تقارير). منشورة ومقفولة، وليها نسخة تالية. أي تغيير في التعريف = نسخة جديدة، والقديمة تفضل.</li>
+<li><strong>قيم المستأجر</strong> — القيم اللي الشركة غيّرتها بإيدها (اسم الحقل، إظهار/إخفاء، إلزامي). القاعدة الموجودة في الكود: <strong>قيمة المستأجر ما تتلمسش لو اختلفت عن قيمة الإعداد</strong> — يعني تحديث الإعداد مابيدهسش على اختياراته.</li>
+<li><strong>حالة الوحدات</strong> — لكل شركة، لكل وحدة: مفعّلة/مقفولة، مين فعّلها وامتى.</li>
+</ol>
+<h3 dir="rtl" style="direction:rtl;text-align:right">إزاي الشاشة بتقرا</h3>
+<p dir="rtl" style="direction:rtl;text-align:right">نقطة واحدة بترجع الحزمة كاملة مرة واحدة عند الدخول (<code>/config</code>): النوع، اسمه، الحقول بترتيبها وشروط ظهورها، القايمة، كروت الرئيسية، المصطلحات، أعمدة البيع، الأعلام. الشاشة مابتخمنش ومابتقراش الإعداد من أكتر من مكان.</p>
+<h3 dir="rtl" style="direction:rtl;text-align:right">إزاي الـAPI بيقرا</h3>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li><strong>حارس المسارات:</strong> موجود وشغال — مسار وحدة مقفولة بيترفض من السيرفر.</li>
+<li><strong>حارس الحقول:</strong> ناقص — أي حفظ صنف لازم يتحقق من تعريف الحقل (نوعه، إلزامي، خياراته) قبل الحفظ. من غيره، القيم بتتكتب على أي حال والشاشة بس هي اللي بتخفيها.</li>
+</ul>
+<h3 dir="rtl" style="direction:rtl;text-align:right">الصلاحيات</h3>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li>تغيير النوع أو الوحدات: صلاحية إعدادات على مستوى الشركة، وكل تغيير بيتسجل في التدقيق (موجود).</li>
+<li>حقول النوع <strong>مش</strong> صلاحيات: الحقل المخفي بيتخفي، والحقل اللي مش من النوع مابيظهرش، لكن مفيش صلاحية لكل حقل في المرحلة الأولى (تعقيد بلا فايدة).</li>
+</ul>
+<h3 dir="rtl" style="direction:rtl;text-align:right">إقفال وحدة والبيانات</h3>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li>الإقفال بيخفي الشاشة والبند، وبيرفض المسارات، وبيخفي الحقول — <strong>ولا صف واحد بيتحذف أو يتغير</strong>.</li>
+<li>الرجوع بيلاقي كل حاجة مكانها، لأن الإقفال حالة عرض مش حالة بيانات.</li>
+</ul>
+<h3 dir="rtl" style="direction:rtl;text-align:right">النسخ والنشر والرجوع</h3>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li>كل تعديل في التعريف = نسخة جديدة (مسودة) → معاينة أثر → نشر → إمكانية الرجوع للنسخة السابقة.</li>
+<li>شركة قايمة مابتتحولش لنوع تاني غير بمسار محكوم (بند 8).</li>
+</ul>
+<h2 dir="rtl" style="direction:rtl;text-align:right">5. تصميم قاعدة البيانات</h2>
+<h3 dir="rtl" style="direction:rtl;text-align:right">مقارنة الأنماط</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">النمط</th><th dir="rtl" style="direction:rtl;text-align:right">إيه هو</th><th dir="rtl" style="direction:rtl;text-align:right">مميزاته</th><th dir="rtl" style="direction:rtl;text-align:right">مخاطره</th><th dir="rtl" style="direction:rtl;text-align:right">الحكم</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">أعمدة ثابتة في الجدول المشترك</td><td dir="rtl" style="direction:rtl;text-align:right">الوضع الحالي (11 عمود في الأصناف)</td><td dir="rtl" style="direction:rtl;text-align:right">بسيط وسريع في القراءة والتقارير</td><td dir="rtl" style="direction:rtl;text-align:right">كل نشاط = عمود جديد؛ الجدول بيبقى خريطة أنواع؛ مينفعش مع 20 نشاط</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>يتوقف فوراً</strong>، ويتسدد الدين</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">سمات قابلة للتوسع (EAV)</td><td dir="rtl" style="direction:rtl;text-align:right">تعريف الحقل في جدول، والقيمة في جدول قيم</td><td dir="rtl" style="direction:rtl;text-align:right">مرن بلا تعديل بنية؛ نفس الشاشة لأي نشاط</td><td dir="rtl" style="direction:rtl;text-align:right">استعلامات أبطأ لو اتسابت بلا فهارس؛ التحقق لازم في الكود؛ التقارير معقدة</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>الصح للسمات البسيطة</strong> (خامة، مقاس، ضمان)</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">JSON في عمود واحد</td><td dir="rtl" style="direction:rtl;text-align:right">كل السمات في نص واحد</td><td dir="rtl" style="direction:rtl;text-align:right">أسرع تنفيذ</td><td dir="rtl" style="direction:rtl;text-align:right">مينفعش تفهرس ولا تفلتر ولا تجمع؛ بيقتل التقارير</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>مرفوض</strong> كتخزين أساسي</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">جداول امتداد لكل نشاط</td><td dir="rtl" style="direction:rtl;text-align:right">جدول خاص بكل كيان له دورة حياة</td><td dir="rtl" style="direction:rtl;text-align:right">سلامة مرجعية، فهارس طبيعية، تقارير سهلة</td><td dir="rtl" style="direction:rtl;text-align:right">لازم جدول لكل نشاط</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>الصح لهوية الوحدة</strong> (جهاز بسيريال، عربية، دفعة)</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">التوصية: نموذج هجين</h3>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li><strong>جداول امتداد</strong> للكيانات اللي ليها دورة حياة وهوية: الوحدة بسيريال/IMEI، العربية، الدفعة، طلب التفصيل.</li>
+<li><strong>سمات قابلة للتوسع</strong> للسمات البسيطة اللي بتظهر في الفورم والطباعة والتقارير الخفيفة: خامة، تشطيب، مقاس، مواصفة.</li>
+<li><strong>الفهارس</strong> اللي بتخلي التقارير سريعة: فهرس على (الشركة، الكيان، المفتاح) في جدول القيم، وفهرس على القيمة النصية والرقمية للحقول اللي بتتفلتر.</li>
+<li><strong>جدول مسطح اختياري للتقارير الثقيلة</strong> لو ظهر بطء، بيتحدث مع الحركة — مش من الأول.</li>
+</ul>
+<h3 dir="rtl" style="direction:rtl;text-align:right">الكيانات الناقصة اللي لازم تتضاف</h3>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">الكيان</th><th dir="rtl" style="direction:rtl;text-align:right">ليه</th><th dir="rtl" style="direction:rtl;text-align:right">ملاحظة</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">وحدات القياس + تحويلات</td><td dir="rtl" style="direction:rtl;text-align:right">كيلو/قطعة/كرتونة/علبة/شريط</td><td dir="rtl" style="direction:rtl;text-align:right">الوحدة الأساسية على الصنف، والتحويل بينها، والسعر لكل وحدة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الدفعات</td><td dir="rtl" style="direction:rtl;text-align:right">صلاحية وتكلفة لكل دفعة</td><td dir="rtl" style="direction:rtl;text-align:right">رصيد لكل (صنف، مخزن، دفعة)، وحركة بترجع للدفعة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">سيريال مربوط بالحركة</td><td dir="rtl" style="direction:rtl;text-align:right">تعرف الجهاز خرج في أنهي فاتورة</td><td dir="rtl" style="direction:rtl;text-align:right">عمود ربط في جدول الحركة + حالة الجهاز</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">هوية العربية</td><td dir="rtl" style="direction:rtl;text-align:right">VIN فريد وسجل ملكية</td><td dir="rtl" style="direction:rtl;text-align:right">موجود جزئياً؛ ينقص الربط بالحركة والفاتورة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">طلب التفصيل</td><td dir="rtl" style="direction:rtl;text-align:right">أثاث: عربون ومدة تسليم وحالة</td><td dir="rtl" style="direction:rtl;text-align:right">مسار مستقل مربوط بالفاتورة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الوصفة (صيدلية)</td><td dir="rtl" style="direction:rtl;text-align:right">صرف بصرفية</td><td dir="rtl" style="direction:rtl;text-align:right">اختياري في المرحلة الأخيرة</td></tr>
+</table>
+<h3 dir="rtl" style="direction:rtl;text-align:right">قيود السلامة</h3>
+<ul dir="rtl" style="direction:rtl;text-align:right">
+<li>كل كيان جديد: مفتاح فريد لكل شركة، وقيود تحقق على الحالات، وحذف منطقي مش فعلي.</li>
+<li>ممنوع حذف صف من التعريف لو مستخدم في نسخة منشورة.</li>
+<li>أي قيمة سمة لازم تطابق تعريفها (النوع والخيارات) — التحقق في الـAPI مش في الشاشة بس.</li>
+</ul>
+<h2 dir="rtl" style="direction:rtl;text-align:right">6. خطة الترحيل الآمنة للقاعدة الحالية</h2>
+<p dir="rtl" style="direction:rtl;text-align:right">القاعدة فيها بيانات حقيقية (20,006 فاتورة ودفعات، مستخدم، مخزن، شجرة حسابات، 61 ترقية). المبادئ: <strong>لا حذف، لا إعادة كتابة لتاريخ، وكل خطوة ليها نسخة أمان وقياس</strong>.</p>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">الخطوة</th><th dir="rtl" style="direction:rtl;text-align:right">اللي بيحصل</th><th dir="rtl" style="direction:rtl;text-align:right">الأثر على البيانات</th><th dir="rtl" style="direction:rtl;text-align:right">الرجوع</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">1</td><td dir="rtl" style="direction:rtl;text-align:right">إضافة الجداول الجديدة فقط (سمات، وحدات، دفعات، روابط) — صفر لمس للقديم</td><td dir="rtl" style="direction:rtl;text-align:right">لا شيء</td><td dir="rtl" style="direction:rtl;text-align:right">إسقاط الجداول الجديدة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">2</td><td dir="rtl" style="direction:rtl;text-align:right">نسخ الأعمدة الثابتة (11 عمود) إلى جدول القيم، مرة واحدة، مع سجل بالعدد</td><td dir="rtl" style="direction:rtl;text-align:right">إضافة صفوف، مفيش تعديل</td><td dir="rtl" style="direction:rtl;text-align:right">حذف الصفوف المنسوخة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">3</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>قراءة مزدوجة</strong>: الشاشة تقرا من الجديد، ولو مفيش ترجع للقديم</td><td dir="rtl" style="direction:rtl;text-align:right">لا شيء</td><td dir="rtl" style="direction:rtl;text-align:right">إرجاع الشاشة للقديم</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">4</td><td dir="rtl" style="direction:rtl;text-align:right"><strong>كتابة مزدوجة</strong>: الحفظ يكتب في الاتنين</td><td dir="rtl" style="direction:rtl;text-align:right">زيادة كتابة، مفيش فقدان</td><td dir="rtl" style="direction:rtl;text-align:right">إيقاف الكتابة الجديدة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">5</td><td dir="rtl" style="direction:rtl;text-align:right">تجميد الأعمدة القديمة (قراءة فقط) بعد دورة إصدار كاملة</td><td dir="rtl" style="direction:rtl;text-align:right">لا شيء</td><td dir="rtl" style="direction:rtl;text-align:right">إرجاع القراءة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">6</td><td dir="rtl" style="direction:rtl;text-align:right">إسقاط الأعمدة في ترقية منفصلة بعد التأكد</td><td dir="rtl" style="direction:rtl;text-align:right">حذف أعمدة فاضية</td><td dir="rtl" style="direction:rtl;text-align:right">من النسخة الاحتياطية</td></tr>
+</table>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>اختبار القبول لكل خطوة:</strong> عدد الأصناف قبل = بعد، وعدد الصفوف المنسوخة = عدد الأصناف اللي عندها قيمة، ومقارنة عيّنة (10 أصناف) حقلاً بحقل، وتشغيل الفاتورة والطباعة والتيكت والباركود على نفس الأصناف.</p>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>المخاطر:</strong> أي تقرير أو طباعة بتقرا الأعمدة القديمة لازم يتحدد بالاسم قبل الخطوة 5 (الباركود والتيكت وفورم الصنف وشاشة البيع معروفين؛ لازم جرد كامل). وممنوع الخطوة 6 قبل دورة إصدار كاملة على قاعدة حقيقية.</p>
+<h2 dir="rtl" style="direction:rtl;text-align:right">7. خطة التنفيذ على مراحل</h2>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">المرحلة</th><th dir="rtl" style="direction:rtl;text-align:right">المخرج</th><th dir="rtl" style="direction:rtl;text-align:right">التقدير</th><th dir="rtl" style="direction:rtl;text-align:right">ملاحظة</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">0</td><td dir="rtl" style="direction:rtl;text-align:right">عقد الإعداد + نقطة <code>/config</code> + شاشة «نوع النشاط» في أي وقت + نوع حر مكتوب بإيده + الرئيسية تسمّي النوع وتشيل الكروت الغريبة</td><td dir="rtl" style="direction:rtl;text-align:right">4–5 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">أصغر حاجة بتدّي إحساس فوري</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">1</td><td dir="rtl" style="direction:rtl;text-align:right">حقول الصنف من التعريف بدل الأعمدة + الحفظ في جدول القيم + التحقق على السيرفر</td><td dir="rtl" style="direction:rtl;text-align:right">5–7 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">مع ترحيل الخطوة 1–2</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">2</td><td dir="rtl" style="direction:rtl;text-align:right">جداول الامتداد للأنشطة اللي لها هوية وحدة (سيريال/IMEI/عربية) مربوطة بالحركة والفاتورة</td><td dir="rtl" style="direction:rtl;text-align:right">5–7 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">يخدم موبايلات وإلكترونيات وسيارات</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">3</td><td dir="rtl" style="direction:rtl;text-align:right">وحدات القياس والتحويل + الدفعات والصلاحية</td><td dir="rtl" style="direction:rtl;text-align:right">6–8 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">يفتح سوبرماركت وصيدلية</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">4</td><td dir="rtl" style="direction:rtl;text-align:right">لوحات الرئيسية وتقارير النشاط من التعريف</td><td dir="rtl" style="direction:rtl;text-align:right">6–8 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">أكبر مكسب إحساس</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">5</td><td dir="rtl" style="direction:rtl;text-align:right">مسارات بيع/شراء/مرتجعات متخصصة + قواعد النشاط (وصفة، استبدال مقاس، تفصيل)</td><td dir="rtl" style="direction:rtl;text-align:right">6–8 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">الأثقل</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">6</td><td dir="rtl" style="direction:rtl;text-align:right">مسار تحويل شركة قايمة من نشاط لنشاط (فحص توافق، معاينة أثر، موافقة، سجل)</td><td dir="rtl" style="direction:rtl;text-align:right">3–4 أيام</td><td dir="rtl" style="direction:rtl;text-align:right">لازم قبل ما نسمح بالتحويل</td></tr>
+</table>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>أصغر مرحلة تدّي الإحساس:</strong> 0 + 1 = <strong>9 إلى 12 يوم عمل</strong>. بعدها البرنامج بيقول اسم نوعه، وبيعرض حقوله، وبيخفي اللي مش منه.</p>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>المجموع:</strong> 30 إلى 45 يوم عمل للمنصة كاملة، على مراحل مقاسة، كل مرحلة بتتسلّم لوحدها.</p>
+<h2 dir="rtl" style="direction:rtl;text-align:right">8. التعارضات المتوقعة — بالاسم</h2>
+<table border="1" cellspacing="0" cellpadding="4" dir="rtl" style="direction:rtl;text-align:right;border-collapse:collapse">
+<tr><th dir="rtl" style="direction:rtl;text-align:right">المكان</th><th dir="rtl" style="direction:rtl;text-align:right">التعارض</th><th dir="rtl" style="direction:rtl;text-align:right">الحل</th></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المبيعات</td><td dir="rtl" style="direction:rtl;text-align:right">أعمدة الشاشة مبنية على أعمدة الأصناف (IMEI/سيريال) وعمودان «دفعة/صلاحية» بلا أعمدة في القاعدة</td><td dir="rtl" style="direction:rtl;text-align:right">الأعمدة تتبني من تعريف النشاط، والدفعة تتقري من جدول الدفعات</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المبيعات</td><td dir="rtl" style="direction:rtl;text-align:right">الأسعار الحالية على مستوى التركيبة (variant)</td><td dir="rtl" style="direction:rtl;text-align:right">الوحدة بتحدد السعر — لازم سعر لكل وحدة مع تحويل، وإلا الكيلو والقطعة هيبقوا نفس السعر</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المشتريات</td><td dir="rtl" style="direction:rtl;text-align:right">الاستلام بلا دفعة/صلاحية/وحدة</td><td dir="rtl" style="direction:rtl;text-align:right">إضافة سطر استلام فيه دفعة ووحدة وتكلفة، من غير كسر الفواتير القديمة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">الرصيد حاليًا على مستوى التركيبة والمخزن</td><td dir="rtl" style="direction:rtl;text-align:right">الرصيد يبقى زي ما هو، ويضاف رصيد لكل دفعة <strong>كسجل تحليلي</strong>، والمجاميع تفضل من الأساس</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المخزون</td><td dir="rtl" style="direction:rtl;text-align:right">الجرد بيعدّ تركيبات</td><td dir="rtl" style="direction:rtl;text-align:right">الجرد للنشاط اللي له وحدات بعدّ الوحدات (سيريال/دفعة) يحتاج شاشة جرد مختلفة</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المحاسبة</td><td dir="rtl" style="direction:rtl;text-align:right">تقييم المخزون الحالي (متوسط/آخر تكلفة)</td><td dir="rtl" style="direction:rtl;text-align:right">الدفعات تفرض FIFO أو تكلفة دفعة — لازم قرار منه قبل التنفيذ، وإلا الأرقام هتتغير بأثر رجعي</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المحاسبة</td><td dir="rtl" style="direction:rtl;text-align:right">شجرة الحسابات بقت بتتوسع مع كل نشاط (حسابات الوحدة)</td><td dir="rtl" style="direction:rtl;text-align:right">الحسابات تفضل من التعريف المنشور، وأي حساب جديد يتضاف بحذر ومربوط بمفتاح</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">المرتجعات</td><td dir="rtl" style="direction:rtl;text-align:right">المرتجع حاليًا على مستوى الفاتورة والتركيبة</td><td dir="rtl" style="direction:rtl;text-align:right">المرتجع بسيريال/دفعة لازم يحدد الوحدة نفسها، وإلا الرصيد هيختل</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الطباعة والباركود</td><td dir="rtl" style="direction:rtl;text-align:right">التيكت بيطبع حقول ثابتة</td><td dir="rtl" style="direction:rtl;text-align:right">التيكت يتبني من تعريف النشاط (اللي بيطبع إيه وترتيبه)</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">التقارير</td><td dir="rtl" style="direction:rtl;text-align:right">التقارير بتقرا من الجداول الأساسية مباشرة</td><td dir="rtl" style="direction:rtl;text-align:right">تقارير النشاط تقرا من تعريف النشاط، والأساس يفضل مصدر الأرقام المالية</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">الصلاحيات</td><td dir="rtl" style="direction:rtl;text-align:right">الصلاحيات على الشاشات والعمليات</td><td dir="rtl" style="direction:rtl;text-align:right">حقول النوع مش صلاحيات؛ لكن إقفال وحدة لازم يقفل صلاحيات شاشاتها كمان</td></tr>
+<tr><td dir="rtl" style="direction:rtl;text-align:right">النسخ الاحتياطي والترقية</td><td dir="rtl" style="direction:rtl;text-align:right">الترقية بتتعامل مع 61 إصدار</td><td dir="rtl" style="direction:rtl;text-align:right">كل مرحلة لازم ترقية واحدة واضحة، ونسخة أمان قبلها، وممنوع ترقيتين في إصدار واحد</td></tr>
+</table>
+<h2 dir="rtl" style="direction:rtl;text-align:right">9. قرارات محتاجة منك قبل التنفيذ</h2>
+<ol dir="rtl" style="direction:rtl;text-align:right">
+<li><strong>الأنشطة الأول:</strong> أبدأ بأنهي نوعين بعد الأساس؟ (اقتراحي: سوبرماركت + موبايلات — بيغطوا الدفعات والسيريال، وهما أكبر فجوتين).</li>
+<li><strong>الصيدلية:</strong> نشيل كودها الميت دلوقتي، ولا نخليها نوع كامل في المرحلة 3؟</li>
+<li><strong>تقييم المخزون مع الدفعات:</strong> FIFO ولا متوسط؟ (قرار محاسبي، بيغيّر أرقام التقارير).</li>
+<li><strong>الوحدة الأساسية:</strong> الوحدة اللي بتتخزن بيها (كيلو/قطعة) هي اللي بتتحاسب بيها، ولا ممكن البيع بوحدة تانية بسعر مختلف؟</li>
+<li><strong>التحويل بين الأنشطة لشركة قايمة:</strong> مسموح نهائي، ولا بموافقتك لكل حالة؟</li>
+<li><strong>الرئيسية:</strong> كروت النوع تتحدد من تعريف منشور (يعني تعديلها يحتاج نسخة جديدة)، ولا إعدادات سريعة يقدر يغيّرها بنفسه؟</li>
+</ol>
+<h2 dir="rtl" style="direction:rtl;text-align:right">10. تصحيح لكلام قلته قبل كده</h2>
+<p dir="rtl" style="direction:rtl;text-align:right">قلت في الرسالة اللي فاتت إن «فورم الصنف مش بيقرا حقول النوع». ده مش دقيق: الفورم <strong>بيقراها فعلاً</strong>، لكن من أعمدة ثابتة في جدول الأصناف مش من تعريف الإعداد. الفرق مهم: الشكل شغال، والأساس اللي بيقوم عليه هو اللي محتاج يتغير.</p>
+<p dir="rtl" style="direction:rtl;text-align:right">---</p>
+<p dir="rtl" style="direction:rtl;text-align:right"><strong>المراجع اللي اتبنى عليها التحليل:</strong> ملفات الموديلات في الباك إند (الأصناف، الوحدات، البروفايلات، المخزون، المبيعات)، خدمة تطبيق الإعداد، سجل مكتبة الوحدات، الحارس في نقطة دخول الـAPI، 61 ملف ترقية، وشاشات الأصناف والبيع والقايمة والرئيسية في الفرونت.</p>

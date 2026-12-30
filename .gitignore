@@ -1,0 +1,69 @@
+# --- dependencies ---
+node_modules/
+.pnp
+.pnp.js
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# --- build output ---
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+release/
+pack-out/
+resources/
+
+# --- python envs ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- secrets / local config ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secret.txt
+
+# --- local databases and backups ---
+*.db
+*.db3
+*.sqlite
+*.sqlite3
+*.dump
+*.sql
+*.bak
+*.backup
+backups/
+backup/
+mam.db
+mahal.db
+
+# --- logs and archives ---
+*.log
+*.log.*
+logs/
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+
+# --- editor / OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# --- generated installers ---
+*.exe
+*.msi
+*.dmg

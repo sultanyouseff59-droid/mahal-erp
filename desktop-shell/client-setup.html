@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محل — عنوان اللابتوب</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #16181c; color: #f4f4f5; display: grid; place-items: center;
+         font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+  .box { width: min(520px, 88vw); }
+  h1 { font-size: 22px; margin: 0 0 8px; font-weight: 800; }
+  p { font-size: 14px; line-height: 1.9; color: #b9bcc3; margin: 0 0 18px; }
+  label { display: block; font-size: 13px; color: #8f939b; margin-bottom: 6px; }
+  input { width: 100%; box-sizing: border-box; direction: ltr; text-align: left;
+          font-family: Consolas, monospace; font-size: 16px; padding: 12px 14px;
+          background: #21242a; border: 1px solid #31353d; border-radius: 12px; color: #f4f4f5; }
+  input:focus { outline: none; border-color: #f97316; }
+  .row { display: flex; gap: 10px; margin-top: 14px; }
+  button { flex: 1; border: 0; border-radius: 12px; padding: 12px 16px; font-size: 15px;
+           font-weight: 800; cursor: pointer; font-family: inherit; }
+  .primary { background: #f97316; color: #fff; }
+  .primary:disabled { opacity: .6; cursor: default; }
+  .ghost { background: #21242a; color: #d6d8dd; border: 1px solid #31353d; }
+  .msg { margin-top: 14px; font-size: 13px; min-height: 20px; }
+  .ok { color: #6ee7a8; }
+  .bad { color: #f87171; }
+  .hint { margin-top: 16px; font-size: 12.5px; color: #8f939b; line-height: 1.9; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>عنوان اللابتوب</h1>
+    <p>الجهاز ده بيشتغل على بيانات اللابتوب. اكتب العنوان اللي ظاهر في شاشة الإعدادات على اللابتوب
+       (شكلها زي: <span dir="ltr">192.168.1.20:3041</span>)، وبعدها الجهاز بيفتح على شغله على طول.</p>
+    <label for="addr">عنوان اللابتوب</label>
+    <input id="addr" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.20:3041">
+    <div class="row">
+      <button class="primary" id="go">جرّب واحفظ</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="hint">لو مش لاقي العنوان: على اللابتوب افتح الإعدادات ← «افتح البرنامج لأجهزة الشبكة»،
+      وهتلاقي العنوان مكتوب هناك ومعاه QR.</div>
+  </div>
+<script>
+  var msg = document.getElementById("msg");
+  var addr = document.getElementById("addr");
+  var go = document.getElementById("go");
+  function say(text, kind) { msg.textContent = text; msg.className = "msg " + (kind || ""); }
+  function clean(v) {
+    var s = String(v || "").trim();
+    if (!s) return "";
+    if (!/^https?:\/\//i.test(s)) s = "http://" + s;
+    try { var u = new URL(s); if (!u.hostname) return ""; return u.protocol + "//" + u.host; } catch (e) { return ""; }
+  }
+  async function submit() {
+    var server = clean(addr.value);
+    if (!server) { say("العنوان مش صالح — اكتبه زي 192.168.1.20:3041", "bad"); return; }
+    go.disabled = true;
+    say("بجرّب أوصل للابتوب…");
+    try {
+      var r = await fetch(server + "/api/health", { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+    } catch (e) {
+      go.disabled = false;
+      say("اللابتوب مش بيرد على العنوان ده. اتأكد إنه مفتوح والبرنامج شغال عليه، وإن الجهازين على نفس الشبكة.", "bad");
+      return;
+    }
+    say("تمام — اللابتوب بيرد. بحفظ العنوان.", "ok");
+    if (window.__mahalMode) window.__mahalMode({ server: server });
+  }
+  go.addEventListener("click", submit);
+  addr.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+  addr.focus();
+</script>
+</body>
+</html>

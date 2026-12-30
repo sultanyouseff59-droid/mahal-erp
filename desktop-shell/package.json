@@ -1,0 +1,14 @@
+{
+  "name": "mahal",
+  "productName": "Mahal",
+  "version": "10.12.53",
+  "description": "Mahal - Developed by Mahmoud Hagag",
+  "author": "Mahmoud Hagag",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron-packager": "^17.1.2"
+  }
+}

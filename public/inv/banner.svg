@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 195 127" width="195" height="127">
+  <defs>
+    <linearGradient id="sky" x1="0.15" y1="1" x2="0.85" y2="0">
+      <stop offset="0" stop-color="#a894e6"/><stop offset="0.45" stop-color="#7d61cb"/><stop offset="1" stop-color="#4b3095"/>
+    </linearGradient>
+    <radialGradient id="haze" cx="0.28" cy="0.82" r="0.62">
+      <stop offset="0" stop-color="#cdbcf7" stop-opacity="0.85"/><stop offset="1" stop-color="#cdbcf7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eadffb"/><stop offset="0.4" stop-color="#d6c5f3"/><stop offset="1" stop-color="#bda6ec"/>
+    </linearGradient>
+    <linearGradient id="wallF" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#f2ecfd"/><stop offset="1" stop-color="#d8cbf2"/>
+    </linearGradient>
+    <linearGradient id="wallR" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#c6b4ec"/><stop offset="1" stop-color="#a58edc"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#7f65d4"/><stop offset="0.5" stop-color="#6249bd"/><stop offset="1" stop-color="#412b8f"/>
+    </linearGradient>
+    <linearGradient id="roofEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c0aef2"/><stop offset="1" stop-color="#8f76dd"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6a50c6"/><stop offset="0.55" stop-color="#4a2f9f"/><stop offset="1" stop-color="#2c1867"/>
+    </linearGradient>
+    <linearGradient id="boxF" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9ae7c"/><stop offset="1" stop-color="#d18f5b"/>
+    </linearGradient>
+    <linearGradient id="boxT" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9d9b1"/><stop offset="1" stop-color="#eec296"/>
+    </linearGradient>
+    <linearGradient id="boxS" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#bb7d4e"/><stop offset="1" stop-color="#9a6340"/>
+    </linearGradient>
+    <linearGradient id="pbox" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d5b3eb"/><stop offset="1" stop-color="#a87dca"/>
+    </linearGradient>
+    <linearGradient id="fork" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcb25e"/><stop offset="1" stop-color="#d97a2e"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c3dbf6"/><stop offset="1" stop-color="#6d92c9"/>
+    </linearGradient>
+  </defs>
+  <rect width="195" height="127" fill="url(#sky)"/>
+  <rect width="195" height="127" fill="url(#haze)"/>
+  <path d="M0 98h195v29H0z" fill="url(#floor)"/>
+  <ellipse cx="112" cy="101" rx="84" ry="8" fill="#8b6fd0" opacity=".2"/>
+  <path d="M152 45l38-4v55l-38 3z" fill="url(#wallR)"/>
+  <path d="M78 46h74v53H78z" fill="url(#wallF)"/>
+  <path d="M116 6l80 34-2 6H72z" fill="url(#roof)"/>
+  <path d="M116 6L70 44l4 4 44-36z" fill="url(#roofEdge)"/>
+  <path d="M70 44h126v4H70z" fill="#3f2a8c" opacity=".55"/>
+  <rect x="106" y="24" width="30" height="13" rx="2.5" fill="#f7f3ff"/>
+  <path d="M106 34h30v3h-30z" fill="#dccff5"/>
+  <path d="M91 63a4 4 0 014-4h42a4 4 0 014 4v33H91z" fill="url(#door)"/>
+  <g stroke="#2b1765" stroke-width="1" opacity=".4">
+    <path d="M91 69h50M91 75h50M91 81h50M91 87h50M91 93h50"/>
+  </g>
+  <path d="M91 63a4 4 0 014-4h42a4 4 0 014 4v3H91z" fill="#8668dd" opacity=".5"/>
+  <circle cx="116" cy="51" r="5.2" fill="#f3edff"/><circle cx="116" cy="51" r="2.3" fill="#4a35a0"/>
+  <g fill="#ffe9a6" stroke="#4a35a0" stroke-width=".9">
+    <rect x="158" y="48" width="7" height="8" rx="1"/><rect x="168" y="47" width="7" height="8" rx="1"/>
+    <rect x="158" y="62" width="7" height="8" rx="1"/><rect x="168" y="61" width="7" height="8" rx="1"/>
+  </g>
+  <g>
+    <path d="M44 86h15v16H44z" fill="url(#boxF)"/><path d="M44 86l4-4h15l-4 4z" fill="url(#boxT)"/><path d="M59 86l4-4v16l-4 4z" fill="url(#boxS)"/>
+    <path d="M60 86h15v16H60z" fill="url(#boxF)"/><path d="M60 86l4-4h15l-4 4z" fill="url(#boxT)"/><path d="M75 86l4-4v16l-4 4z" fill="url(#boxS)"/>
+    <path d="M76 86h15v16H76z" fill="url(#boxF)"/><path d="M76 86l4-4h15l-4 4z" fill="url(#boxT)"/><path d="M91 86l4-4v16l-4 4z" fill="url(#boxS)"/>
+    <path d="M52 71h15v15H52z" fill="url(#boxF)"/><path d="M52 71l4-4h15l-4 4z" fill="url(#boxT)"/><path d="M67 71l4-4v15l-4 4z" fill="url(#boxS)"/>
+    <path d="M68 71h15v15H68z" fill="url(#boxF)"/><path d="M68 71l4-4h15l-4 4z" fill="url(#boxT)"/><path d="M83 71l4-4v15l-4 4z" fill="url(#boxS)"/>
+    <path d="M60 57h15v14H60z" fill="url(#boxF)"/><path d="M60 57l4-4h15l-4 4z" fill="url(#boxT)"/><path d="M75 57l4-4v14l-4 4z" fill="url(#boxS)"/>
+    <path d="M92 92h12v10H92z" fill="url(#boxF)"/><path d="M92 92l4-4h12l-4 4z" fill="url(#boxT)"/><path d="M104 92l4-4v10l-4 4z" fill="url(#boxS)"/>
+  </g>
+  <g stroke="#a9714a" stroke-width=".6" opacity=".45" fill="none">
+    <path d="M59 86v16M75 86v16M91 86v16M67 71v15M83 71v15M75 57v14M104 92v10"/>
+  </g>
+  <path d="M8 76h15v24H8z" fill="url(#pbox)"/><path d="M8 76l4-4h15l-4 4z" fill="#e4d0f6"/><path d="M23 76l4-4v24l-4 4z" fill="#8f5fb4"/>
+  <path d="M12 62h13v14H12z" fill="url(#pbox)"/><path d="M12 62l3-3h13l-3 3z" fill="#ecddf9"/><path d="M25 62l3-3v14l-3 3z" fill="#9a70bd"/>
+  <g>
+    <path d="M117 66h3.5v34H117z" fill="#3f3563"/>
+    <path d="M120.5 71h20v19h-20z" fill="url(#glass)" opacity=".92"/>
+    <path d="M120.5 71h20v19h-20z" fill="none" stroke="#3a3060" stroke-width="1.9"/>
+    <path d="M130.5 71v19" stroke="#3a3060" stroke-width="1.3"/>
+    <circle cx="127" cy="77" r="3" fill="#2b2445"/><path d="M124 85h7v5h-7z" fill="#2b2445"/>
+    <path d="M118 87h30a3 3 0 013 3v8h-36v-8a3 3 0 013-3z" fill="url(#fork)"/>
+    <path d="M141 90h7a3 3 0 013 3v5h-10z" fill="#c86b24"/>
+    <path d="M112 98h6v3h-6z" fill="#3a3060"/>
+    <circle cx="126" cy="99.5" r="5.5" fill="#2a2340"/><circle cx="126" cy="99.5" r="2.2" fill="#a09ab8"/>
+    <circle cx="143" cy="99.5" r="5.5" fill="#2a2340"/><circle cx="143" cy="99.5" r="2.2" fill="#a09ab8"/>
+  </g>
+</svg>
